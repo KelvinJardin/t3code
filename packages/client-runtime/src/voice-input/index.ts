@@ -11,6 +11,11 @@ export {
   type VoiceRecorderStatus,
 } from "./controller.ts";
 export {
+  formatTranscriptSuffix,
+  parseTranscriptSuffix,
+  VOICE_TRANSCRIPT_SUFFIX_PRESETS,
+} from "./transcriptSuffix.ts";
+export {
   cancelEnvironmentSpeechModelDownload,
   downloadEnvironmentSpeechModel,
   getEnvironmentSpeechModels,

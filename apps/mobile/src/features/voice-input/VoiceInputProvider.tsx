@@ -142,6 +142,12 @@ const voiceInputAtom = Atom.make((get) => {
       audioToken = null;
     },
     deleteRecording: (uri) => new File(uri).delete(),
+    transcriptSuffix: () => {
+      const preferences = registry.get(mobilePreferencesAtom);
+      return AsyncResult.isSuccess(preferences)
+        ? (preferences.value.voiceTranscriptSuffix ?? "")
+        : "";
+    },
     sampleRecording: () => {
       const status = recorder.getStatus();
       return status?.isRecording

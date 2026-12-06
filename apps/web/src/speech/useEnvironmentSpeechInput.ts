@@ -325,6 +325,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
           title: "Transcript cleanup failed",
           description: "The original transcript was added.",
         }),
+      transcriptSuffix: () => latestRef.current.clientSettings.speechTranscriptSuffix,
       readDraft,
       commitDraft: (text, selection) => {
         if (latestRef.current.input.disabled) return;

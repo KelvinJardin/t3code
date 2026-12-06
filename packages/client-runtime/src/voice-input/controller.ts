@@ -1,6 +1,8 @@
 import * as Schema from "effect/Schema";
 import { replaceTextRange } from "@t3tools/shared/composerTrigger";
 
+import { appendTranscriptSuffix } from "./transcriptSuffix.ts";
+
 import {
   VoiceTranscriptionError,
   type PreparedVoiceTranscription,
@@ -89,6 +91,8 @@ export type VoiceInputControllerDependencies = {
       ) => Promise<string> | null)
     | undefined;
   readonly onPostProcessingError?: (error: unknown) => void;
+  /** Text added after each transcript, such as ". " or a full stop and new line. */
+  readonly transcriptSuffix?: (() => string) | undefined;
   readonly readDraft: () => VoiceDraftSnapshot | null;
   readonly commitDraft: (
     text: string,
@@ -137,15 +141,17 @@ export function resolveTranscriptCommit(
   current: VoiceDraftSnapshot | null,
   transcript: string,
   locale: string,
+  suffix = "",
 ): TranscriptCommitResult {
   if (!current || current.ownerKey !== captured.ownerKey) {
     return { kind: "stale" };
   }
 
-  const replacement = transcript.trim();
-  if (replacement.length === 0) {
+  const trimmed = transcript.trim();
+  if (trimmed.length === 0) {
     return { kind: "empty" };
   }
+  const replacement = appendTranscriptSuffix(trimmed, suffix);
 
   const { text } = current;
   // An edit made while recording (a citation, a paste) is never replaced. The edit's position is
@@ -172,6 +178,7 @@ export function resolveTranscriptCommit(
       leftEdge.test(left) &&
       (!right || /^\s/.test(right));
     const rightNeedsBoundary =
+      !/\s$/.test(replacement) &&
       (!auto || /(?:\p{Script=Latin}|\p{N})$/u.test(replacement)) &&
       rightEdge.test(right) &&
       (!left || /\s$/.test(left));
@@ -595,6 +602,7 @@ export class VoiceInputController {
         this.dependencies.readDraft(),
         transcript,
         transcription.locale,
+        this.dependencies.transcriptSuffix?.() ?? "",
       );
       if (result.kind === "stale") {
         this.setError(

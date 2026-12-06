@@ -264,6 +264,31 @@ describe("resolveTranscriptCommit", () => {
     },
   );
 
+  it.each([
+    ["no suffix", "", "", "hello world", "hello world"],
+    ["a full stop and space", "", ". ", "hello world", "hello world. "],
+    ["a full stop and new line", "", ".\n", "hello world", "hello world.\n"],
+    ["no doubled full stop", "", ".\n", "Hello world.", "Hello world.\n"],
+    ["no doubled question mark", "", ". ", "Ready?", "Ready? "],
+    ["a second dictation after a new line", "First.\n", ".\n", "Second", "First.\nSecond.\n"],
+    ["a second dictation after a space", "First. ", ". ", "Second", "First. Second. "],
+    ["a custom suffix", "", " //", "hello", "hello //"],
+  ])("appends %s", (_case, text, suffix, spoken, expected) => {
+    const captured = draft({ text, selection: { start: text.length, end: text.length } });
+    expect(resolveTranscriptCommit(captured, captured, spoken, "en-US", suffix)).toEqual({
+      kind: "commit",
+      text: expected,
+      selection: { start: expected.length, end: expected.length },
+    });
+  });
+
+  it("adds no space after a suffix that ends in whitespace before following text", () => {
+    const captured = draft({ text: "after", selection: { start: 0, end: 0 } });
+    expect(resolveTranscriptCommit(captured, captured, "before", "en-US", ". ")).toMatchObject({
+      text: "before. after",
+    });
+  });
+
   it("replaces the recorded UTF-16 selection around emoji and composer tokens", () => {
     const text = "Fix 🧪 then $review please";
     const tokenStart = text.indexOf("$review");

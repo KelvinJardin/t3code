@@ -606,6 +606,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: ["voice speech transcription hesitation um uh cleanup"],
   },
   {
+    id: "speech-transcript-suffix",
+    title: "After each dictation",
+    to: "/settings/voice",
+    searchTerms: ["voice speech dictation suffix postfix full stop period new line separator"],
+  },
+  {
     id: "speech-post-processing",
     title: "Clean up transcripts",
     to: "/settings/voice",

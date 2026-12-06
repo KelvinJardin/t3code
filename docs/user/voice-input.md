@@ -99,6 +99,12 @@ sees the recording, which runs in T3 Code itself.
 are down, and **Toggle** always needs a second press. Change the chord itself in
 [Keybindings settings](./keybindings.md).
 
+**After each dictation** adds text to the end of every transcript, so several
+dictations in one draft stay separate. Pick a full stop and space, a full stop
+and new line, or **Custom** text, where `\n` means a new line. A full stop is
+not doubled when the transcript already ends a sentence. On mobile, the same
+choice is in Voice settings on each device.
+
 ## Improve recognition
 
 - **Language** picks what you speak. **Auto** lets a multilingual model detect
