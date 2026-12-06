@@ -8,7 +8,7 @@ import Reanimated, { ReduceMotion, useAnimatedStyle, withTiming } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type AppSymbolName } from "../../components/ui/AppSymbol";
-import { AppText as Text } from "../../components/ui/AppText";
+import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
 import { makePermissionStatusAtom } from "../../lib/permissionStatusAtom";
 import {
@@ -32,7 +32,12 @@ import {
 import { LocalModelChoice } from "./VoiceModelSection";
 import { CloudVoiceChoice } from "./CloudVoiceSection";
 import type { VoiceGrant } from "../voice-input/voiceGrantStorage";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { type EnvironmentId, SPEECH_TRANSCRIPT_SUFFIX_MAX_LENGTH } from "@t3tools/contracts";
+import {
+  formatTranscriptSuffix,
+  parseTranscriptSuffix,
+  VOICE_TRANSCRIPT_SUFFIX_PRESETS,
+} from "@t3tools/client-runtime/voice-input";
 import { ThreadSwipeable } from "../home/thread-swipe-actions";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
 import { SettingsDragHandle } from "./components/SettingsDragHandle";
@@ -383,8 +388,71 @@ export function SettingsVoiceRouteScreen() {
             ? " Android may still use a different microphone if the preferred one can’t be routed."
             : null}
         </Text>
+        {AsyncResult.isSuccess(preferencesResult) ? (
+          <TranscriptSuffixSection
+            suffix={preferencesResult.value.voiceTranscriptSuffix ?? ""}
+            onChange={(voiceTranscriptSuffix) => savePreferences({ voiceTranscriptSuffix })}
+          />
+        ) : null}
       </ScrollView>
     </SettingsScreen>
+  );
+}
+
+function TranscriptSuffixSection(props: {
+  readonly suffix: string;
+  readonly onChange: (suffix: string) => void;
+}) {
+  const preset = VOICE_TRANSCRIPT_SUFFIX_PRESETS.find((entry) => entry.value === props.suffix);
+  const [customChosen, setCustomChosen] = useState(false);
+  const custom = customChosen || !preset;
+  return (
+    <>
+      <SettingsSection title="After each dictation">
+        {VOICE_TRANSCRIPT_SUFFIX_PRESETS.map((entry, index) => (
+          <ListChoiceRow
+            key={entry.label}
+            label={entry.label}
+            separated={index > 0}
+            selected={!custom && preset === entry}
+            onPress={() => {
+              setCustomChosen(false);
+              props.onChange(entry.value);
+            }}
+          />
+        ))}
+        <ListChoiceRow
+          label="Custom"
+          separated
+          selected={custom}
+          onPress={() => setCustomChosen(true)}
+        />
+        {custom ? (
+          <View className="border-t border-border-subtle px-4 py-3">
+            <AppTextInput
+              key={props.suffix}
+              accessibilityLabel="Custom text after each dictation"
+              placeholder="Type \n for a new line"
+              autoCapitalize="none"
+              autoCorrect={false}
+              maxLength={SPEECH_TRANSCRIPT_SUFFIX_MAX_LENGTH * 2}
+              defaultValue={formatTranscriptSuffix(props.suffix)}
+              onEndEditing={(event) => {
+                const next = parseTranscriptSuffix(event.nativeEvent.text).slice(
+                  0,
+                  SPEECH_TRANSCRIPT_SUFFIX_MAX_LENGTH,
+                );
+                if (next !== props.suffix) props.onChange(next);
+              }}
+              className="rounded-lg bg-background px-3 py-2 text-foreground"
+            />
+          </View>
+        ) : null}
+      </SettingsSection>
+      <Text className="px-2 text-sm text-foreground-muted">
+        Text added to the end of every transcript, so each dictation stays separate.
+      </Text>
+    </>
   );
 }
 

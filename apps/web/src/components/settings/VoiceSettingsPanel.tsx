@@ -7,7 +7,10 @@ import {
   removeEnvironmentSpeechModel,
   selectEnvironmentSpeechModel,
   updateEnvironmentSpeechAcceleration,
+  formatTranscriptSuffix,
+  parseTranscriptSuffix,
   updateEnvironmentSpeechModelUnloadTimeout,
+  VOICE_TRANSCRIPT_SUFFIX_PRESETS,
 } from "@t3tools/client-runtime/voice-input";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import { openRouterIcon } from "@t3tools/client-runtime/provider-clients";
@@ -22,6 +25,7 @@ import {
   type EnvironmentSpeechStatus,
   type ProjectId,
   ProviderDriverKind,
+  SPEECH_TRANSCRIPT_SUFFIX_MAX_LENGTH,
   type SpeechAcceleration,
   type SpeechBenchmarkTier,
   type SpeechCustomWords,
@@ -467,6 +471,65 @@ function DictionaryEditor(props: {
 }
 
 /** Vocabulary stored on the environment with the project, read by everyone who dictates there. */
+function TranscriptSuffixRow({ suffix }: { suffix: string }) {
+  const preset = VOICE_TRANSCRIPT_SUFFIX_PRESETS.find((entry) => entry.value === suffix);
+  const [customChosen, setCustomChosen] = useState(false);
+  const custom = customChosen || !preset;
+  return (
+    <SettingsRow
+      {...searchableSetting("speech-transcript-suffix")}
+      title="After each dictation"
+      description="Text added to the end of every transcript."
+      control={
+        <Select
+          value={custom ? "Custom" : preset.label}
+          onValueChange={(value) => {
+            if (value === "Custom") {
+              setCustomChosen(true);
+              return;
+            }
+            const next = VOICE_TRANSCRIPT_SUFFIX_PRESETS.find((entry) => entry.label === value);
+            if (!next) return;
+            setCustomChosen(false);
+            void updateClientSettings({ speechTranscriptSuffix: next.value });
+          }}
+        >
+          <SelectTrigger size="sm" aria-label="After each dictation">
+            <SelectValue>{custom ? "Custom" : preset.label}</SelectValue>
+          </SelectTrigger>
+          <SelectPopup align="end" alignItemWithTrigger={false}>
+            {VOICE_TRANSCRIPT_SUFFIX_PRESETS.map((entry) => (
+              <SelectItem key={entry.label} value={entry.label}>
+                {entry.label}
+              </SelectItem>
+            ))}
+            <SelectItem value="Custom">Custom</SelectItem>
+          </SelectPopup>
+        </Select>
+      }
+    >
+      {custom ? (
+        <div className="mt-3 pb-2">
+          <Input
+            key={suffix}
+            defaultValue={formatTranscriptSuffix(suffix)}
+            maxLength={SPEECH_TRANSCRIPT_SUFFIX_MAX_LENGTH * 2}
+            placeholder="Type \n for a new line"
+            aria-label="Custom text after each dictation"
+            onBlur={(event) => {
+              const next = parseTranscriptSuffix(event.target.value).slice(
+                0,
+                SPEECH_TRANSCRIPT_SUFFIX_MAX_LENGTH,
+              );
+              if (next !== suffix) void updateClientSettings({ speechTranscriptSuffix: next });
+            }}
+          />
+        </div>
+      ) : null}
+    </SettingsRow>
+  );
+}
+
 function ProjectDictionaryRow() {
   const scope = useOptionalSettingsScope();
   const words = useScopedSettings((settings) => settings.speechProjectCustomWords);
@@ -1568,6 +1631,7 @@ export function VoiceSettingsPanel() {
             />
           }
         />
+        <TranscriptSuffixRow suffix={settings.speechTranscriptSuffix} />
         {prepared ? (
           <SpeechModelBrowser
             key={prepared.environmentId}

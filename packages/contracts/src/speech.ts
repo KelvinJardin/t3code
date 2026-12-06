@@ -281,6 +281,12 @@ export type SpeechPostProcessingPromptSettings = typeof SpeechPostProcessingProm
 /** A word the person says to flag a spoken correction, such as "sorry" or "err". */
 export const SpeechCorrectionCue = Schema.String.check(Schema.isMaxLength(50));
 
+export const SPEECH_TRANSCRIPT_SUFFIX_MAX_LENGTH = 20;
+/** Text added after each dictated transcript, such as ". " or a full stop and new line. */
+export const SpeechTranscriptSuffix = Schema.String.check(
+  Schema.isMaxLength(SPEECH_TRANSCRIPT_SUFFIX_MAX_LENGTH),
+);
+
 /** Recognition preferences that travel with every recording. */
 export const SpeechTranscriptionOptions = Schema.Struct({
   speechLanguage: SpeechLanguage,
